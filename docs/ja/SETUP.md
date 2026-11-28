@@ -9,7 +9,8 @@ Slay the Spire 2 をプレイしながら、AIが **カードピック・デッ�
 1. Steamでゲームを終了します。
 2. 配布フォルダーの `mods` フォルダーを、ゲームのフォルダーにそのままコピーします。
    - ゲームのフォルダー：Steamライブラリでゲームを右クリック → 管理 → ローカルファイルを閲覧
-   - コピーすると `Slay the Spire 2\mods\SpireMentor\` と `Slay the Spire 2\mods\BaseLib\` ができます
+   - コピーすると `Slay the Spire 2\mods\SpireMentor\`、`mods\BaseLib\`、`mods\BaseLibCompatibilityHelper\` ができます
+   - v0.114.0 ベータでは **BaseLib v3.4.8 と BaseLibCompatibilityHelper** が必要です。v3.4.7 以前は「ReflectionTypeLoadException」で読み込みに失敗します
 3. ゲームを起動します。初回は「MODを有効にしますか」と聞かれるので有効にします。
 
 > 同じようなことをする別のMOD（例：`SpireTeacher`）と同時に使うと、表示が重なったりポートがぶつかったりすることがあります。うまく動かないときは、もう一方を一時的に `mods` から外してください。
