@@ -74,6 +74,10 @@ internal static class CoachChipText
         {
             return "第" + n.ToString(CultureInfo.InvariantCulture);
         }
+        if (L10n.IsJa)
+        {
+            return n.ToString(CultureInfo.InvariantCulture) + "番目";
+        }
         int mod100 = Math.Abs(n) % 100;
         string suffix = mod100 is >= 11 and <= 13
             ? "th"

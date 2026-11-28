@@ -262,7 +262,7 @@ extracted from your copy for your own use. The servers only listen on
 `127.0.0.1` by default. Set `STS2_HOST` (Python servers) or `STS2_WEB_HOST`
 (Vite) to make them reachable from your LAN.
 
-**The mod.** You need Windows, the game at v0.111.1 (stable) or the v0.113.0 beta, the .NET 9 SDK and
+**The mod.** You need Windows, the game at v0.111.1 (stable) or the v0.113.0 / v0.114.0 beta, the .NET 9 SDK and
 [BaseLib](https://github.com/Alchyr/BaseLib-StS2) v3.4.1 in
 `<game>/mods/BaseLib/` (`install-windows-deps.ps1` installs both).
 `cd spire-mentor-mod && dotnet build` builds the mod and copies it into the

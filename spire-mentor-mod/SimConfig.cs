@@ -40,8 +40,8 @@ public sealed class SimConfig
 
     /// <summary>
     /// The mod's UI language: "auto" (default) follows the game's language
-    /// (Simplified Chinese when the game runs in it, else English); "en" /
-    /// "zh" force one (L10n.cs).
+    /// (Simplified Chinese or Japanese when the game runs in it, else
+    /// English); "en" / "zh" / "ja" force one (L10n.cs).
     /// </summary>
     public string Language { get; init; } = "auto";
 

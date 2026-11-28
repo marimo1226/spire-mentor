@@ -142,7 +142,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--lang",
         default="eng",
-        help='The pck language to vendor: "eng" (default) or "zhs" (into localization_zhs/)',
+        help='The pck language to vendor: "eng" (default), "zhs" (into localization_zhs/) '
+        'or "jpn" (into localization_jpn/)',
     )
     args = parser.parse_args(argv)
     stats = vendor(

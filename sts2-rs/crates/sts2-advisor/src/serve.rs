@@ -186,7 +186,14 @@ pub fn engine_missing_content(exc_type: &str, message: &str) -> Option<String> {
                 if best.as_ref().is_none_or(|(at, _)| i < *at) {
                     best = Some((
                         i,
-                        if is_zh() {
+                        if crate::i18n::is_ja() {
+                            let kind = match kind {
+                                "card" => "カード",
+                                "relic" => "レリック",
+                                _ => "ポーション",
+                            };
+                            format!("エンジンにはまだ{kind} {id}がありません")
+                        } else if is_zh() {
                             let kind = match kind {
                                 "card" => "卡牌",
                                 "relic" => "遗物",

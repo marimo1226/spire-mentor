@@ -4,7 +4,7 @@
 
 use serde_json::{json, Map, Value};
 
-use crate::i18n::{is_zh, tr, tr_dyn, trf};
+use crate::i18n::{tr, tr_dyn, trf};
 use crate::py;
 
 /// The student's answer at one position (`InstinctPick`), before it is
@@ -30,7 +30,11 @@ pub fn note_for(pick: &Pick, p_best: f64) -> String {
         String::new()
     };
     let dtype = dtype.to_lowercase().replace('_', " ");
-    let dtype = if is_zh() { tr_dyn(&dtype) } else { dtype };
+    let dtype = if crate::i18n::is_localized() {
+        tr_dyn(&dtype)
+    } else {
+        dtype
+    };
     trf(
         "Instinct (e2e net, no search) · {dtype} · {p}% · {ms} ms",
         &[

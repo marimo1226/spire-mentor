@@ -104,6 +104,9 @@ sts2-wiki/extracted/
 sts2-wiki/site/public/images/
 sts2-wiki/site/public/audio/
 sts2-pycli/lib/
+# The game's Japanese text, vendored by `just import-game` from your own copy
+# (this fork keeps it local rather than committing it).
+sts2-pycli/localization_jpn/
 sts2-pycli/web/public/preview/
 sts2-pycli/web/public/preview-rig/
 sts2-pycli/deploy/asset_manifest.json

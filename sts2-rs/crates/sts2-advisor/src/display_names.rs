@@ -161,6 +161,11 @@ pub struct Names {
     /// advisor answers in Chinese ([`crate::i18n::is_zh`]); an id it does
     /// not know falls back to the English.
     zh: Option<Box<Names>>,
+    /// The game's Japanese names (`localization_jpn`, vendored by
+    /// `just import-game` from the player's own game), used while the advisor
+    /// answers in Japanese ([`crate::i18n::is_ja`]); an id it does not know
+    /// falls back to the English.
+    ja: Option<Box<Names>>,
 }
 
 impl Names {
@@ -210,6 +215,7 @@ impl Names {
             names,
             squashed,
             zh: None,
+            ja: None,
         }
     }
 
@@ -218,6 +224,19 @@ impl Names {
     pub fn with_zh(mut self, zh: Names) -> Self {
         self.zh = (!zh.is_empty()).then(|| Box::new(zh));
         self
+    }
+
+    /// These names with `ja` as their Japanese twin.
+    #[must_use]
+    pub fn with_ja(mut self, ja: Names) -> Self {
+        self.ja = (!ja.is_empty()).then(|| Box::new(ja));
+        self
+    }
+
+    /// The Japanese twin is loaded.
+    #[must_use]
+    pub fn has_ja(&self) -> bool {
+        self.ja.is_some()
     }
 
     /// The Chinese twin is loaded.
@@ -237,6 +256,11 @@ impl Names {
         };
         if is_zh() {
             if let Some(name) = self.zh.as_deref().and_then(own) {
+                return Some(name);
+            }
+        }
+        if crate::i18n::is_ja() {
+            if let Some(name) = self.ja.as_deref().and_then(own) {
                 return Some(name);
             }
         }
@@ -615,6 +639,16 @@ fn zh_verb(verb: &str) -> &'static str {
     }
 }
 
+fn ja_verb(verb: &str) -> &'static str {
+    match verb {
+        "remove" => "削除",
+        "buy" => "購入",
+        "upgrade" => "アップグレード",
+        "transform" => "変化",
+        _ => "捨てる",
+    }
+}
+
 /// `re.sub(r"\b(remove|buy|upgrade|transform|discard):(?=\S)", …)`: the verb
 /// capitalized and a space.
 fn sub_verb_prefix(text: &str) -> String {
@@ -632,6 +666,8 @@ fn sub_verb_prefix(text: &str) -> String {
                 {
                     if is_zh() {
                         out.push_str(zh_verb(verb));
+                    } else if crate::i18n::is_ja() {
+                        out.push_str(ja_verb(verb));
                     } else {
                         let mut chars = verb.chars();
                         if let Some(f) = chars.next() {
@@ -770,10 +806,13 @@ pub fn loc_dirs(data_root: &std::path::Path) -> Vec<std::path::PathBuf> {
 
 /// `display_names._names`: the tables over every localization directory
 /// under `data_root`, with the game's Chinese tables (`localization_zhs/`,
-/// when shipped) as their twin.
+/// when shipped) and Japanese tables (`localization_jpn/`, when imported) as
+/// their twins.
 #[must_use]
 pub fn load(data_root: &std::path::Path) -> Names {
-    load_dirs(&loc_dirs(data_root)).with_zh(load_dirs(&[data_root.join("localization_zhs")]))
+    load_dirs(&loc_dirs(data_root))
+        .with_zh(load_dirs(&[data_root.join("localization_zhs")]))
+        .with_ja(load_dirs(&[data_root.join("localization_jpn")]))
 }
 
 /// The tables over `dirs`, in order.

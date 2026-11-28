@@ -241,8 +241,26 @@ pub fn intent_text(intents: &Value) -> String {
 }
 
 /// An intent type (lowercased) in the advisor's language: the game's own
-/// intent names in Chinese.
+/// intent names in Chinese or Japanese.
 fn intent_word(kind: &str) -> String {
+    if crate::i18n::is_ja() {
+        return match kind.replace('_', "").as_str() {
+            "attack" => "攻撃",
+            "buff" => "強化",
+            "carddebuff" => "妨害",
+            "deathblow" => "とどめの一撃",
+            "debuff" | "debuffstrong" | "status" | "statuscard" => "戦略",
+            "defend" => "防御",
+            "escape" => "逃走",
+            "heal" => "回復",
+            "sleep" => "睡眠",
+            "stun" => "気絶",
+            "summon" => "召喚",
+            "unknown" => "不明",
+            _ => return kind.to_string(),
+        }
+        .to_string();
+    }
     if !is_zh() {
         return kind.to_string();
     }

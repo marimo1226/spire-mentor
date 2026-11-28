@@ -10,7 +10,7 @@
 use serde_json::{json, Map, Value};
 
 use crate::display_names::Names;
-use crate::i18n::{is_zh, map_label, surface, tr, tr_dyn, trf};
+use crate::i18n::{map_label, surface, tr, tr_dyn, trf};
 use crate::py::{self, get, list, truthy};
 
 /// A decision as the advice reads it: the candidates the net scored, the
@@ -276,7 +276,7 @@ pub fn screen_labels(
         }
         // A word of our own on a skip row (`skip`, `confirm`); the takeover
         // never cross-checks a skip's label.
-        if is_zh() && get(response, "action").as_str() == Some("skip") {
+        if crate::i18n::is_localized() && get(response, "action").as_str() == Some("skip") {
             labels[i] = tr_dyn(&labels[i]);
         }
     }

@@ -3156,8 +3156,9 @@ internal sealed class SimAdvisor
     private static Dictionary<string, object> ModCapabilities() => new() { ["coach"] = 2 };
 
     /// <summary>`language` on the player's advice_request (PROTOCOL.md
-    /// v5.4): "zh" while the mod shows Chinese (<see cref="L10n.IsZh"/>), so
-    /// the advisor's notes, labels and coach records come back in Chinese;
+    /// v5.4): "zh" while the mod shows Chinese (<see cref="L10n.IsZh"/>), "ja"
+    /// while it shows Japanese (<see cref="L10n.IsJa"/>), so the advisor's
+    /// notes, labels and coach records come back in that language;
     /// absent (English) otherwise, so an English game sends exactly what it
     /// did before.</summary>
     private static void AddLanguage(Dictionary<string, object> payload)
@@ -3165,6 +3166,10 @@ internal sealed class SimAdvisor
         if (L10n.IsZh)
         {
             payload["language"] = "zh";
+        }
+        else if (L10n.IsJa)
+        {
+            payload["language"] = "ja";
         }
     }
 

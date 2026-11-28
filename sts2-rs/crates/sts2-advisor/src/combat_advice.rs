@@ -523,6 +523,19 @@ pub fn pv_labels(pv: &[Value], state: &Value) -> Vec<String> {
 
 /// An engine action verb (`end_turn`, `use_potion`) in words.
 pub(crate) fn action_words(kind: &str) -> String {
+    if crate::i18n::is_ja() {
+        return match kind {
+            "play" => "プレイ",
+            "potion" | "use_potion" | "drink_potion" => "ポーション",
+            "choose" => "選ぶ",
+            "skip" => "スキップ",
+            "channel" => "生成",
+            "evoke" => "発動",
+            "end_turn" => "ターン終了",
+            _ => return kind.replace('_', " "),
+        }
+        .into();
+    }
     if !is_zh() {
         return kind.replace('_', " ");
     }
@@ -611,6 +624,21 @@ pub fn veto_text(reason: &str, state: &Value, names: &Names) -> String {
         || trf("card {n}", &[("n", &i.unwrap_or(0))]),
         |c| names.card_name(c),
     );
+    if crate::i18n::is_ja() {
+        let reasons: Vec<&str> = why
+            .split(',')
+            .map(|r| match r.trim() {
+                "HasUnplayableKeyword" => "プレイ不可",
+                "BlockedByHook" => "効果で妨げられている",
+                "BlockedByCardLogic" => "条件を満たしていない",
+                "EnergyCostTooHigh" => "エネルギー不足",
+                "StarCostTooHigh" => "スター不足",
+                "NoLivingAllies" => "生きている仲間がいない",
+                other => other,
+            })
+            .collect();
+        return format!("{name}（{}）", reasons.join("、"));
+    }
     if is_zh() {
         let reasons: Vec<&str> = why
             .split(',')

@@ -4,7 +4,7 @@
 `sts2-bridge/` — older logs, experiment records and installs under
 `mods/SpireCoach/` or `mods/SimBridge/` use those names.)
 
-A C# mod for **Slay the Spire 2** (game build **v0.111.1**, the stable branch, or the **v0.113.0** beta; Windows) that
+A C# mod for **Slay the Spire 2** (game build **v0.111.1**, the stable branch, or the **v0.113.0** / **v0.114.0** beta; Windows) that
 connects the real, running game to an external AI over a local TCP socket.
 Two ways to use it:
 
@@ -46,7 +46,7 @@ mod leaves the game 100% vanilla.
 ## Requirements
 
 - Windows, with your own Steam install of Slay the Spire 2 at **v0.111.1** (stable) or
-  **v0.113.0** (beta); v0.107.1 still runs
+  **v0.113.0** / **v0.114.0** (beta); v0.107.1 still runs
   (the mod patches game internals and clicks concrete UI scene paths — a game
   update can break it silently).
 - .NET 9 SDK (`winget install Microsoft.DotNet.SDK.9`, or the repo root's
@@ -88,7 +88,7 @@ dotnet build -p:STS2_GAME_DIR="D:/SteamLibrary/steamapps/common/Slay the Spire 2
 ```
 
 **One DLL for every game build (GH #800).** The same DLL runs on every supported
-build (v0.107.1, v0.111.0 and its stable v0.111.1, v0.113.0), whichever one
+build (v0.107.1, v0.111.0 and its stable v0.111.1, v0.113.0, v0.114.0), whichever one
 it was compiled against. A few game members it calls changed signature between the two
 (`RunRngSet.Seed` uint → ulong, `Rng.Counter` removed,
 `CardSelectCmd.UseSelector` gained a parameter); a direct call would compile

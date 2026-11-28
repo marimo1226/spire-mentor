@@ -1,8 +1,8 @@
 //! The advisor's own sentences in the player's language.
 //!
 //! The mod says which language its game runs in: an `advice_request` carries
-//! `"language": "zh"` when the mod shows Chinese (PROTOCOL.md v5.4), and no
-//! `language` otherwise. [`set_language`] records it per request
+//! `"language": "zh"` when the mod shows Chinese (PROTOCOL.md v5.4),
+//! `"language": "ja"` when it shows Japanese, and no `language` otherwise. [`set_language`] records it per request
 //! (`serve::Advisor::on_advice_request`), and it holds until the next
 //! request: a `human_action`, `combat_ended` or `game_over` carries no
 //! language and is answered (its `coach` records) in the last request's.
@@ -21,33 +21,76 @@
 //! fills `{name}` placeholders. Game names (cards, relics, monsters) come
 //! from the game's own Chinese tables, by id ([`crate::display_names`]).
 //!
-//! The Chinese table is `i18n/zh.rs`. A test fails when a literal
-//! `tr("…")` / `trf("…"` key in `sts2-advisor/src` or `sim-advisor/src` has
-//! no entry or its `{placeholders}` differ.
+//! The Chinese table is `i18n/zh.rs`, the Japanese one `i18n/ja.rs` (the
+//! same keys). A test fails when a literal `tr("…")` / `trf("…"` key in
+//! `sts2-advisor/src` or `sim-advisor/src` has no entry in either or its
+//! `{placeholders}` differ.
 //!
 //! Never feed a translated string back into logic (matching, parsing, ids):
 //! translate only where text leaves for display.
 
 use std::collections::HashMap;
 use std::fmt::Display;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::OnceLock;
 
+mod ja;
 mod zh;
 
-static ZH: AtomicBool = AtomicBool::new(false);
+/// The languages the advisor answers in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lang {
+    /// English: the keys themselves.
+    En,
+    /// Simplified Chinese (`i18n/zh.rs`).
+    Zh,
+    /// Japanese (`i18n/ja.rs`).
+    Ja,
+}
+
+static LANG: AtomicU8 = AtomicU8::new(0);
 
 /// Record the language of the request being answered: `Some("zh")` (or any
-/// `zh*` code) is Chinese, anything else (absent included) English.
+/// `zh*` code) is Chinese, `Some("ja")` (`ja*`, `jp*`, `jpn`) Japanese,
+/// anything else (absent included) English.
 pub fn set_language(code: Option<&str>) {
-    let zh = code.is_some_and(|c| c.trim().to_lowercase().starts_with("zh"));
-    ZH.store(zh, Ordering::Relaxed);
+    let c = code.map(|c| c.trim().to_lowercase()).unwrap_or_default();
+    let lang = if c.starts_with("zh") {
+        Lang::Zh
+    } else if c.starts_with("ja") || c.starts_with("jp") {
+        Lang::Ja
+    } else {
+        Lang::En
+    };
+    LANG.store(lang as u8, Ordering::Relaxed);
+}
+
+/// The language the advisor answers in.
+#[must_use]
+pub fn lang() -> Lang {
+    match LANG.load(Ordering::Relaxed) {
+        1 => Lang::Zh,
+        2 => Lang::Ja,
+        _ => Lang::En,
+    }
 }
 
 /// The advisor answers in Chinese.
 #[must_use]
 pub fn is_zh() -> bool {
-    ZH.load(Ordering::Relaxed)
+    lang() == Lang::Zh
+}
+
+/// The advisor answers in Japanese.
+#[must_use]
+pub fn is_ja() -> bool {
+    lang() == Lang::Ja
+}
+
+/// The advisor answers in a language other than English.
+#[must_use]
+pub fn is_localized() -> bool {
+    lang() != Lang::En
 }
 
 fn zh_map() -> &'static HashMap<&'static str, &'static str> {
@@ -55,24 +98,37 @@ fn zh_map() -> &'static HashMap<&'static str, &'static str> {
     MAP.get_or_init(|| zh::TABLE.iter().copied().collect())
 }
 
+fn ja_map() -> &'static HashMap<&'static str, &'static str> {
+    static MAP: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
+    MAP.get_or_init(|| ja::TABLE.iter().copied().collect())
+}
+
+/// The table of the advisor's language, `None` in English.
+fn table() -> Option<&'static HashMap<&'static str, &'static str>> {
+    match lang() {
+        Lang::En => None,
+        Lang::Zh => Some(zh_map()),
+        Lang::Ja => Some(ja_map()),
+    }
+}
+
 /// `en` in the advisor's language.
 #[must_use]
 pub fn tr(en: &'static str) -> &'static str {
-    if !is_zh() {
+    let Some(map) = table() else {
         return en;
-    }
-    zh_map().get(en).copied().unwrap_or(en)
+    };
+    map.get(en).copied().unwrap_or(en)
 }
 
 /// [`tr`] for a key only known at run time (a closed set of English
 /// constants that the table lists): returns an owned string.
 #[must_use]
 pub fn tr_dyn(en: &str) -> String {
-    if !is_zh() {
+    let Some(map) = table() else {
         return en.to_string();
-    }
-    zh_map()
-        .get(en)
+    };
+    map.get(en)
         .map_or_else(|| en.to_string(), |s| (*s).to_string())
 }
 
@@ -113,7 +169,7 @@ pub fn fill(template: &str, vars: &[(&str, &dyn Display)]) -> String {
 /// The list separator between named things: `", "` / `"、"`.
 #[must_use]
 pub fn join_list(items: &[String], en_sep: &'static str) -> String {
-    if is_zh() {
+    if is_localized() {
         let sep = match en_sep {
             " and " | ", " => "、",
             "; " => "；",
@@ -125,9 +181,29 @@ pub fn join_list(items: &[String], en_sep: &'static str) -> String {
 }
 
 /// An `advice_for` surface id as the player reads it: the id itself in
-/// English (as every message spelled it before), its name in Chinese.
+/// English (as every message spelled it before), its name in Chinese or
+/// Japanese.
 #[must_use]
 pub fn surface(advice_for: &str) -> String {
+    if is_ja() {
+        return match advice_for {
+            "combat_action" => "戦闘",
+            "card_reward" => "カード報酬",
+            "card_select" => "カード選択",
+            "card_bundle" => "カードパック",
+            "map_select" => "マップ",
+            "shop" => "ショップ",
+            "event" => "イベント",
+            "rest_site" => "休憩所",
+            "boss_relic" => "ボスレリック",
+            "treasure" => "宝箱",
+            "potion_swap" => "ポーション入れ替え",
+            "crystal_sphere" => "水晶玉",
+            "reward_screen" => "報酬画面",
+            other => other,
+        }
+        .to_string();
+    }
     if !is_zh() {
         return advice_for.to_string();
     }
@@ -155,13 +231,40 @@ pub fn surface(advice_for: &str) -> String {
 /// with the room names the game's own map legend uses.
 #[must_use]
 pub fn map_label(en: &str) -> String {
-    if !is_zh() {
+    if !is_localized() {
         return en.to_string();
     }
     let (name, side) = match en.strip_suffix(')').and_then(|s| s.split_once(" (")) {
         Some((name, side)) => (name, Some(side)),
         None => (en, None),
     };
+    if is_ja() {
+        let room = match name {
+            "Monster" => "敵",
+            "Elite" => "エリート",
+            "Boss" => "ボス",
+            "Rest Site" => "休憩所",
+            "Shop" => "ショップ",
+            "Treasure" => "宝箱",
+            "Event" => "イベント",
+            "Unknown" => "不明",
+            "Ancient" => "古代の存在",
+            other => other,
+        };
+        let Some(side) = side else {
+            return room.to_string();
+        };
+        let side = match side {
+            "left" => "左".to_string(),
+            "middle" => "中央".to_string(),
+            "right" => "右".to_string(),
+            other => other
+                .strip_prefix('#')
+                .and_then(|s| s.strip_suffix(" from left"))
+                .map_or_else(|| other.to_string(), |n| format!("左から{n}番目")),
+        };
+        return format!("{room}（{side}）");
+    }
     let room = match name {
         "Monster" => "敌人",
         "Elite" => "精英",
@@ -209,6 +312,21 @@ mod tests {
         assert_eq!(tr("End turn"), "结束回合");
         set_language(None);
         assert_eq!(tr("End turn"), "End turn");
+    }
+
+    #[test]
+    fn japanese_when_a_request_asks_for_it() {
+        set_language(Some("ja"));
+        assert!(is_ja() && !is_zh() && is_localized());
+        assert_eq!(tr("End turn"), "ターン終了");
+        assert_eq!(trf("card {n}", &[("n", &2)]), "カード 2");
+        assert_eq!(map_label("Elite (#4 from left)"), "エリート（左から4番目）");
+        assert_eq!(surface("rest_site"), "休憩所");
+        set_language(Some("jpn"));
+        assert!(is_ja());
+        set_language(None);
+        assert_eq!(tr("End turn"), "End turn");
+        assert_eq!(map_label("Elite (#4 from left)"), "Elite (#4 from left)");
     }
 
     /// Literal `tr("…")` / `trf("…"` / `tr_dyn("…")` keys in a source (the
@@ -305,6 +423,45 @@ mod tests {
             missing.join("\n")
         );
         assert!(bad.is_empty(), "placeholders differ:\n{}", bad.join("\n"));
+    }
+
+    #[test]
+    fn every_literal_key_has_a_japanese_entry_with_the_same_placeholders() {
+        let map: HashMap<&str, &str> = ja::TABLE.iter().copied().collect();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut files = Vec::new();
+        rs_files(&root.join("src"), &mut files);
+        let sim = root.join("../sim-advisor/src");
+        if sim.is_dir() {
+            rs_files(&sim, &mut files);
+        }
+        let (mut missing, mut bad) = (Vec::new(), Vec::new());
+        for f in files {
+            let code = std::fs::read_to_string(&f).unwrap();
+            for key in literal_keys(&code) {
+                match map.get(key.as_str()) {
+                    None => missing.push(format!("{}: {key:?}", f.display())),
+                    Some(ja) if holes(ja) != holes(&key) => bad.push(format!("{key:?} -> {ja:?}")),
+                    Some(_) => {}
+                }
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "keys with no Japanese entry:\n{}",
+            missing.join("\n")
+        );
+        assert!(bad.is_empty(), "placeholders differ:\n{}", bad.join("\n"));
+    }
+
+    #[test]
+    fn japanese_table_has_the_chinese_keys() {
+        let zh: std::collections::BTreeSet<&str> = zh::TABLE.iter().map(|(k, _)| *k).collect();
+        let ja: std::collections::BTreeSet<&str> = ja::TABLE.iter().map(|(k, _)| *k).collect();
+        let only_zh: Vec<_> = zh.difference(&ja).collect();
+        let only_ja: Vec<_> = ja.difference(&zh).collect();
+        assert!(only_zh.is_empty(), "keys only zh.rs has: {only_zh:?}");
+        assert!(only_ja.is_empty(), "keys only ja.rs has: {only_ja:?}");
     }
 
     #[test]
