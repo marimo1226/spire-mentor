@@ -146,6 +146,12 @@ public sealed class SpireMentorModConfig : SimpleModConfig
     /// the next effect spawned.</summary>
     public static bool ReduceEffects { get; set; } = false;
 
+    /// <summary>The advisor checks each of Instinct's fight moves with the
+    /// search, which replaces it only when its own move is clearly better
+    /// (sts2-advisor instinct_check.rs). Sent on every advice request, so a
+    /// change applies from the next decision. Off by default.</summary>
+    public static bool InstinctCheck { get; set; } = false;
+
     /// <summary>The panels sit in their own window, around the game (the
     /// Spire Mentor frame; Windows): the mod starts it when the game starts
     /// and whenever this is ticked (SimFrameLauncher). Closing that window
@@ -371,6 +377,7 @@ public sealed class SpireMentorModConfig : SimpleModConfig
             cfg.AddLiveRow(container, L10n.T("Show map markers + route"), nameof(ShowMapMarkers), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Show win chance bar"), nameof(ShowWinBar), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Reduce combat effects"), nameof(ReduceEffects), cfg.CreateRawTickboxControl);
+            cfg.AddLiveRow(container, L10n.T("Check Instinct's fight moves with the search"), nameof(InstinctCheck), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Panels in their own window, around the game"), nameof(PanelsInOwnWindowLive), cfg.CreateRawTickboxControl);
             if (AiPartnersShown)
             {

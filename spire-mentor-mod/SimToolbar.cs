@@ -551,6 +551,7 @@ internal sealed class SimToolbar
                 new(L10n.T("Hide all  (Ctrl+H)"), L10n.T("Hide everything but the badge for a quick look -- click the badge or Ctrl+H to bring it back"), SimActions.ToggleHideAll),
                 new(L10n.T("Log  (Ctrl+L)"), L10n.T("Show / hide the action log (Ctrl+L)"), SimActions.ToggleLog),
                 new(L10n.T("HUD  (F4)"), L10n.T("Show / hide the advice HUD (F4)"), SimActions.ToggleHud),
+                new(L10n.T("Search check on / off"), L10n.T("Check each of Instinct's fight moves with the search, which replaces it only when its own move is clearly better"), SimActions.ToggleInstinctCheck),
                 new(L10n.T("Help  (F1)"), L10n.T("What everything does (F1)"), SimActions.ToggleHelp),
                 new(L10n.T("Settings"), L10n.T("Mod settings -- works mid-run (the main-menu page is run-locked)"), SimSettingsPanel.Instance.Toggle),
                 new(L10n.T("Report a bug  (Ctrl+Shift+B)"), L10n.T("Send this position and the logs to the developers, with a note on what went wrong"), SimActions.ReportBug),

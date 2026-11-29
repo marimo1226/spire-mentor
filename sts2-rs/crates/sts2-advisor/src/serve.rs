@@ -1242,7 +1242,12 @@ impl Advisor {
         let mut advice = if let Some(a) = instinct_advice {
             if advice_for == "combat_action" {
                 let a = crate::coop::apply_ally_wait(state, a);
-                if self.settings.instinct_check {
+                // The mod's switch rides on each request; the command line's
+                // default answers for a client that sends none.
+                let check = get(msg, "instinct_check")
+                    .as_bool()
+                    .unwrap_or(self.settings.instinct_check);
+                if check {
                     self.check_instinct(
                         msg,
                         state,

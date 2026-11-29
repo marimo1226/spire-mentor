@@ -3163,6 +3163,9 @@ internal sealed class SimAdvisor
     /// did before.</summary>
     private static void AddLanguage(Dictionary<string, object> payload)
     {
+        // Rides with the language on every request: the search check of
+        // Instinct's fight moves (SpireMentorModConfig.InstinctCheck).
+        payload["instinct_check"] = SpireMentorModConfig.InstinctCheck;
         if (L10n.IsZh)
         {
             payload["language"] = "zh";

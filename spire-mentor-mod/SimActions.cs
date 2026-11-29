@@ -67,6 +67,15 @@ internal static class SimActions
 
     public static void ToggleHud() => SetHud(!SpireMentorModConfig.ShowHud);
 
+    /// <summary>Toolbar: the advisor's search check of Instinct's fight
+    /// moves on / off (<see cref="SpireMentorModConfig.InstinctCheck"/>).</summary>
+    public static void ToggleInstinctCheck()
+    {
+        SpireMentorModConfig.InstinctCheck = !SpireMentorModConfig.InstinctCheck;
+        SimActionLog.Note(SpireMentorModConfig.InstinctCheck ? L10n.T("Search check: on") : L10n.T("Search check: off"));
+        SimRuntime.NotifyChanged();
+    }
+
     public static void SetHud(bool on)
     {
         SpireMentorModConfig.ShowHud = on;
