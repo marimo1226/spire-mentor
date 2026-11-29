@@ -1396,7 +1396,7 @@ impl Advisor {
             "instinct check: instinct={ilabel} p={:.3} hp={:?} | search={slabel} p={:.3} hp={:?}",
             i.p_win, i.mean_hp, sc.p_win, sc.mean_hp
         ));
-        match crate::instinct_check::judge(&i, &sc) {
+        match crate::instinct_check::judge(&i, &sc, !crate::instinct_check::is_potion(&sbest)) {
             Verdict::Keep => keep(instinct, tr("the search checked it").into()),
             Verdict::Override { win, hp } => {
                 let hp_part = hp

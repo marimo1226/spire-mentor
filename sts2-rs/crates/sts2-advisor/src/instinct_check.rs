@@ -41,6 +41,15 @@ const MOVE_KEYS: [&str; 6] = [
     "index",
 ];
 
+/// Whether a bridge move drinks a potion.
+#[must_use]
+pub fn is_potion(m: &Value) -> bool {
+    matches!(
+        m.get("action").and_then(Value::as_str),
+        Some("potion" | "drink_potion")
+    )
+}
+
 /// Whether two bridge moves (`advice.best`) are the same move.
 #[must_use]
 pub fn same_move(a: &Value, b: &Value) -> bool {
@@ -89,8 +98,12 @@ pub enum Verdict {
 }
 
 /// Compare Instinct's move with the search's, both priced alike.
+/// `allow_hp_rule` false: only a win-chance gap can override (the search's
+/// move drinks a potion: the fight's HP is no measure of what a potion kept
+/// for an elite or the boss is worth, which Instinct prices and the search
+/// does not).
 #[must_use]
-pub fn judge(instinct: &Score, search: &Score) -> Verdict {
+pub fn judge(instinct: &Score, search: &Score, allow_hp_rule: bool) -> Verdict {
     let win = search.p_win - instinct.p_win;
     let var = |s: &Score| s.p_win * (1.0 - s.p_win) / s.visits;
     let win_se = (var(instinct) + var(search)).sqrt();
@@ -105,7 +118,8 @@ pub fn judge(instinct: &Score, search: &Score) -> Verdict {
         _ => None,
     };
     let by_win = win >= WIN_MARGIN && win >= SE_MULT * win_se;
-    let by_hp = win >= -HP_RULE_MAX_WIN_LOSS
+    let by_hp = allow_hp_rule
+        && win >= -HP_RULE_MAX_WIN_LOSS
         && match (hp, hp_se) {
             (Some(d), Some(se)) => d >= HP_MARGIN && d >= SE_MULT * se,
             _ => false,
@@ -192,14 +206,14 @@ mod tests {
     #[test]
     fn a_clear_win_chance_gap_overrides() {
         assert!(matches!(
-            judge(&s(0.60, 10.0), &s(0.72, 10.0)),
+            judge(&s(0.60, 10.0), &s(0.72, 10.0), true),
             Verdict::Override { .. }
         ));
     }
 
     #[test]
     fn a_small_gap_keeps_instinct() {
-        assert_eq!(judge(&s(0.60, 10.0), &s(0.65, 12.0)), Verdict::Keep);
+        assert_eq!(judge(&s(0.60, 10.0), &s(0.65, 12.0), true), Verdict::Keep);
     }
 
     #[test]
@@ -208,17 +222,19 @@ mod tests {
         let mut b = s(0.60, 10.0);
         a.visits = 60.0;
         b.visits = 60.0;
-        assert_eq!(judge(&a, &b), Verdict::Keep);
+        assert_eq!(judge(&a, &b, true), Verdict::Keep);
     }
 
     #[test]
     fn saving_hp_at_no_win_chance_cost_overrides() {
         assert!(matches!(
-            judge(&s(0.95, 20.0), &s(0.95, 27.0)),
+            judge(&s(0.95, 20.0), &s(0.95, 27.0), true),
             Verdict::Override { .. }
         ));
+        // ...nor when the search's move is a potion.
+        assert_eq!(judge(&s(0.95, 20.0), &s(0.95, 27.0), false), Verdict::Keep);
         // ...but not when the HP costs real win chance.
-        assert_eq!(judge(&s(0.95, 20.0), &s(0.92, 27.0)), Verdict::Keep);
+        assert_eq!(judge(&s(0.95, 20.0), &s(0.92, 27.0), true), Verdict::Keep);
     }
 
     #[test]

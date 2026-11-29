@@ -480,6 +480,7 @@ fn check(
 /// rather than by the engine's panic mid-search.
 fn apply_hp_weight(weight: f32) {
     const VAR: &str = "STS2_RUNAI_HP_WEIGHT";
+    const POTION_VAR: &str = "STS2_RUNAI_POTION_WEIGHT";
     if std::env::var_os(VAR).is_some() {
         return;
     }
@@ -489,4 +490,12 @@ fn apply_hp_weight(weight: f32) {
     );
     // First thing in `main`, before any other thread exists.
     std::env::set_var(VAR, weight.to_string());
+    // A potion is priced in HP (VICTORY_POTION_HP_EQUIV). Pricing HP up
+    // without it made a kept potion worth a quarter of what it was, and the
+    // search drank potions in won hallway fights to save a few HP.
+    if std::env::var_os(POTION_VAR).is_none() {
+        // sts2-core `VICTORY_POTION_HP_EQUIV`.
+        let potion = 8.0_f32 * weight.max(1.0);
+        std::env::set_var(POTION_VAR, potion.to_string());
+    }
 }
