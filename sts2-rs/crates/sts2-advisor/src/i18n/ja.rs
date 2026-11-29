@@ -226,5 +226,4 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("{policy}: divine cell ({x},{y}) (fixed 3x3 block order){fell_back}", "{policy}：マス ({x},{y}) を占う（3x3ブロックの固定順）{fell_back}"),
     ("{policy}: divine cell ({x},{y}) ({left}/{total} divinations left)", "{policy}：マス ({x},{y}) を占う（占い残り {left}/{total}）"),
     ("{why} — defaulting to the first option, NOT a recommendation", "{why} —— 最初の選択肢にしています。推奨ではありません"),
-    ("Instinct never trained with Dread dominions, so the search plays this fight", "Instinctはドレッドの権能なしで学習されているため、この戦闘は探索が指します"),
 ];

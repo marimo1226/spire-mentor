@@ -217,19 +217,6 @@ fn tables(net: Option<&E2eNet>) -> Option<sts2_e2e::build::Scope> {
         .map(sts2_e2e::build::Scope::enter)
 }
 
-/// A Dread run's fight under its act's dominion: the run's mode is Dread,
-/// it names a dominion, and the room is not the boss's (a dominion stays out
-/// of the act's boss fights, sts2-core `dread.rs`).
-fn dread_dominion_fight(state: &Value) -> bool {
-    let run = get(state, "run_state");
-    let dread = get(run, "game_mode")
-        .as_str()
-        .is_some_and(|m| m.trim().eq_ignore_ascii_case("dread"));
-    let dominion = get(run, "dominion").as_str().is_some_and(|d| !d.trim().is_empty());
-    let boss = get(state, "room_type").as_str() == Some("Boss");
-    dread && dominion && !boss
-}
-
 impl InstinctAdvisor {
     /// The already-loaded student for `state`'s character (no load).
     fn loaded_for(t: &Inner, state: &Value) -> Option<Arc<E2eNet>> {
@@ -718,16 +705,7 @@ impl InstinctAdvisor {
         log: &mut Vec<(&'static str, String)>,
     ) -> Result<Value, InstinctError> {
         match advice_for {
-            "combat_action" => {
-                if dread_dominion_fight(state) {
-                    // The engine models every dominion (sts2-core dread.rs);
-                    // the net (v0.111.0) never saw one, so the search plays.
-                    return Err(InstinctError::Unavailable(
-                        tr("Instinct never trained with Dread dominions, so the search plays this fight").into(),
-                    ));
-                }
-                return Self::advise_combat(net, t, state, ctx, log);
-            }
+            "combat_action" => return Self::advise_combat(net, t, state, ctx, log),
             "map_select" => {
                 // The session's cached act graph, when the message omits it.
                 let patched = ctx
@@ -1017,18 +995,6 @@ mod tests {
             session: None,
             sims: None,
         }
-    }
-
-    #[test]
-    fn a_dread_dominion_fight_goes_to_the_search() {
-        let fight = json!({"room_type": "Monster",
-            "run_state": {"game_mode": "dread", "dominion": "WATERFALL_GIANT_DOMINION"}});
-        assert!(dread_dominion_fight(&fight));
-        let boss = json!({"room_type": "Boss",
-            "run_state": {"game_mode": "dread", "dominion": "WATERFALL_GIANT_DOMINION"}});
-        assert!(!dread_dominion_fight(&boss));
-        let standard = json!({"room_type": "Monster", "run_state": {"game_mode": "standard"}});
-        assert!(!dread_dominion_fight(&standard));
     }
 
     #[test]

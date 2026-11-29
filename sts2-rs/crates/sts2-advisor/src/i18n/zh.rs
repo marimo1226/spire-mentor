@@ -122,7 +122,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "在直觉的游戏里，宝箱遗物是直接拿取的，不做选择",
     ),
     ("Instinct does not read {surface} yet", "直觉还读不懂{surface}"),
-    ("Instinct never trained with Dread dominions, so the search plays this fight", "直觉训练时没有恐惧模式的统治，本场战斗由搜索来下"),
     ("no fight mirror to stand on this choice", "没有可用于这个选择的战斗镜像"),
     ("the fight mirror cannot stand on this choice", "战斗镜像无法停在这个选择上"),
     ("a card offered into the fight needs the fight mirror", "战斗中给出的卡牌需要战斗镜像"),
