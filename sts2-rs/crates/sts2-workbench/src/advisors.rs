@@ -1157,10 +1157,20 @@ fn py_round(x: f64, n: usize) -> f64 {
 ///
 /// ```text
 /// counted  = actions with severity >= TURN_ACTION_FLOOR
-/// severity = max(sum drop_pct, sum hp_drop) over counted
+/// net_pts  = 100 * (first.best_win_prob - last.played_win_prob), >= 0
+/// net_hp   = first.best_mean_hp - last.played_mean_hp, >= 0 (when known)
+/// turn_pts = min(sum drop_pct, net_pts) over counted
+/// turn_hp  = min(sum hp_drop, net_hp) over counted
+/// severity = max(turn_pts, turn_hp)
 /// verdict  = best (none counted) | tie (< TIE_PTS)
 ///            | blunder (>= DEFAULT_BLUNDER_DROP_PCT) | slip
 /// ```
+///
+/// The net cap: a move the search visited little reads pessimistic (its mean
+/// carries the exploratory continuations), so a turn that only reorders the
+/// line, or plays a free card the line left out, used to sum to a "blunder"
+/// though the position after it is as good as the line's. The turn can never
+/// cost more than its start-to-end drop.
 ///
 /// Twin of the Python rule; both are pinned by
 /// `sts2-pycli/tests/fixtures/coach/grade_turn_cases.json`.
@@ -1179,8 +1189,19 @@ pub fn grade_turn(regrets: &[Option<Value>]) -> Option<Value> {
         .copied()
         .filter(|r| f64_of(&r["severity"]) >= TURN_ACTION_FLOOR)
         .collect();
-    let turn_hp: f64 = counted.iter().map(|r| f64_of(&r["hp_drop"])).sum();
-    let turn_pts: f64 = counted.iter().map(|r| f64_of(&r["drop_pct"])).sum();
+    let mut turn_hp: f64 = counted.iter().map(|r| f64_of(&r["hp_drop"])).sum();
+    let mut turn_pts: f64 = counted.iter().map(|r| f64_of(&r["drop_pct"])).sum();
+    if let (Some(first), Some(last)) = (graded.first(), graded.last()) {
+        let net_pts =
+            ((f64_of(&first["best_win_prob"]) - f64_of(&last["played_win_prob"])) * 100.0).max(0.0);
+        turn_pts = turn_pts.min(net_pts);
+        if let (Some(b), Some(p)) = (
+            first["best_mean_hp"].as_f64(),
+            last["played_mean_hp"].as_f64(),
+        ) {
+            turn_hp = turn_hp.min((b - p).max(0.0));
+        }
+    }
     let severity = turn_pts.max(turn_hp);
     let verdict = if counted.is_empty() {
         "best"

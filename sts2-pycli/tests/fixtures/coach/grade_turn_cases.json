@@ -78,6 +78,35 @@
       "name": "only_forced_moves",
       "regrets": [],
       "expect": {"verdict": "best", "hp_drop": null, "severity": 0.0, "win_before": null, "win_after": null}
+    },
+    {
+      "name": "reordered_line_with_no_net_drop_is_a_tie",
+      "_doc": "A real turn (Regent vs Lagavulin Matriarch): the player played the line's cards in another order. Each move the search had visited little read 4-15 points low, yet the position after the turn was better than at its start.",
+      "regrets": [
+        {"verdict": "best", "severity": 0, "drop_pct": 0, "hp_drop": 0.0, "best_win_prob": 0.608, "played_win_prob": 0.608},
+        {"verdict": "slip", "severity": 7.4, "drop_pct": 7, "hp_drop": 0.0, "best_win_prob": 0.632, "played_win_prob": 0.558},
+        {"verdict": "blunder", "severity": 15.2, "drop_pct": 15, "hp_drop": 0.0, "best_win_prob": 0.661, "played_win_prob": 0.509},
+        {"verdict": "slip", "severity": 4.2, "drop_pct": 4, "hp_drop": 0.0, "best_win_prob": 0.679, "played_win_prob": 0.637},
+        {"verdict": "best", "severity": 0, "drop_pct": 0, "hp_drop": 0.0, "best_win_prob": 0.679, "played_win_prob": 0.679}
+      ],
+      "expect": {"verdict": "tie", "hp_drop": 0.0, "severity": 0.0, "win_before": 0.608, "win_after": 0.608}
+    },
+    {
+      "name": "a_real_blunder_keeps_its_net_drop",
+      "regrets": [
+        {"verdict": "best", "severity": 0, "drop_pct": 0, "hp_drop": null, "best_win_prob": 0.8, "played_win_prob": 0.8},
+        {"verdict": "blunder", "severity": 20, "drop_pct": 20, "hp_drop": null, "best_win_prob": 0.8, "played_win_prob": 0.6},
+        {"verdict": "best", "severity": 0, "drop_pct": 0, "hp_drop": null, "best_win_prob": 0.6, "played_win_prob": 0.6}
+      ],
+      "expect": {"verdict": "blunder", "hp_drop": null, "severity": 20.0, "win_before": 0.8, "win_after": 0.8}
+    },
+    {
+      "name": "hp_sum_is_capped_by_the_turns_net_hp",
+      "regrets": [
+        {"verdict": "slip", "severity": 5.0, "drop_pct": 0, "hp_drop": 5.0, "best_win_prob": 0.95, "played_win_prob": 0.95, "best_mean_hp": 30.0, "played_mean_hp": 25.0},
+        {"verdict": "slip", "severity": 5.0, "drop_pct": 0, "hp_drop": 5.0, "best_win_prob": 0.95, "played_win_prob": 0.95, "best_mean_hp": 31.0, "played_mean_hp": 29.0}
+      ],
+      "expect": {"verdict": "tie", "hp_drop": 1.0, "severity": 1.0, "win_before": 0.95, "win_after": 0.95}
     }
   ]
 }
