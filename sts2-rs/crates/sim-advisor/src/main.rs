@@ -32,10 +32,21 @@ struct Args {
     #[arg(long, default_value_t = 9002)]
     port: u16,
     /// Combat search budget per decision (one tree's sims split over --threads).
-    #[arg(long, default_value_t = 4000)]
+    /// 12000 (was 4000): the HP-aware value below separates lines by a few HP,
+    /// which needs more visits than separating wins from losses.
+    #[arg(long, default_value_t = 12000)]
     sims: u32,
-    #[arg(long, default_value_t = 16000)]
+    #[arg(long, default_value_t = 40000)]
     boss_sims: u32,
+    /// Price of the player's HP at a won fight, as a multiple of the engine's
+    /// default (`STS2_RUNAI_HP_WEIGHT`, `sts2_core::victory_hp_surplus`). At
+    /// the default 1.0 a point of HP is worth ~1/280 of a win, so once a fight
+    /// is ~certainly won the search barely tells a clean line from one that
+    /// bleeds HP or burns a potion for nothing. 4.0 makes the advisor
+    /// minimise the fight's total HP loss among winning lines. An explicit
+    /// `STS2_RUNAI_HP_WEIGHT` in the environment wins over this flag.
+    #[arg(long, default_value_t = 4.0)]
+    hp_weight: f32,
     /// Root-parallel search trees (clamped to the core count).
     #[arg(long, default_value_t = 4)]
     threads: u32,
@@ -115,6 +126,7 @@ struct Args {
 fn main() -> ExitCode {
     allocator::never_purge();
     let args = Args::parse();
+    apply_hp_weight(args.hp_weight);
     let log = sim_advisor::stderr_logger(LogLevel::Info);
     let root = data_root(args.data_root.as_deref());
     if args.smoke {
@@ -455,4 +467,21 @@ fn check(
         }
         ExitCode::FAILURE
     }
+}
+
+/// Hand `--hp-weight` to the engine through `STS2_RUNAI_HP_WEIGHT`, which
+/// `sts2_core` reads once, on first use; runs before any engine call. An
+/// explicit environment value is kept. An invalid flag value is refused here
+/// rather than by the engine's panic mid-search.
+fn apply_hp_weight(weight: f32) {
+    const VAR: &str = "STS2_RUNAI_HP_WEIGHT";
+    if std::env::var_os(VAR).is_some() {
+        return;
+    }
+    assert!(
+        weight.is_finite() && weight >= 0.0,
+        "--hp-weight {weight} must be finite and non-negative"
+    );
+    // First thing in `main`, before any other thread exists.
+    std::env::set_var(VAR, weight.to_string());
 }
