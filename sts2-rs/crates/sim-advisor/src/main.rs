@@ -88,6 +88,10 @@ struct Args {
     /// Do not carry a per-fight engine mirror.
     #[arg(long)]
     no_mirror: bool,
+    /// Play Instinct's fight moves unchecked (by default the search prices
+    /// each one and replaces it when its own move is clearly better).
+    #[arg(long)]
+    no_instinct_check: bool,
     /// Exit once the process that started this one is gone (Unix; the mod
     /// passes it). Windows ties the advisor to the game with a job object.
     #[arg(long)]
@@ -329,6 +333,7 @@ fn serve(args: &Args, root: &std::path::Path, log: &sts2_advisor::serve::Logger)
         plan_budget_s: args.plan_budget_s,
         no_mirror: args.no_mirror,
         inline_coach: false,
+        instinct_check: !args.no_instinct_check,
         divergence_log: Some(
             log_dir
                 .parent()

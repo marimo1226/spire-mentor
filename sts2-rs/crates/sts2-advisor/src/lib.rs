@@ -40,6 +40,7 @@ pub mod headless;
 pub mod i18n;
 pub mod instinct;
 pub mod instinct_advisor;
+pub mod instinct_check;
 pub mod instinct_combat;
 pub mod instinct_screens;
 pub mod livetree;

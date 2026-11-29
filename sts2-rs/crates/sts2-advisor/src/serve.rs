@@ -417,6 +417,8 @@ pub struct Settings {
     pub inline_coach: bool,
     /// Where the mirror's divergence records go (`None`: nowhere).
     pub divergence_log: Option<PathBuf>,
+    /// Check Instinct's fight moves with the search (`instinct_check`).
+    pub instinct_check: bool,
 }
 
 impl Default for Settings {
@@ -432,6 +434,7 @@ impl Default for Settings {
             no_mirror: false,
             inline_coach: false,
             divergence_log: None,
+            instinct_check: true,
         }
     }
 }
@@ -1238,50 +1241,36 @@ impl Advisor {
         }
         let mut advice = if let Some(a) = instinct_advice {
             if advice_for == "combat_action" {
-                crate::coop::apply_ally_wait(state, a)
+                let a = crate::coop::apply_ally_wait(state, a);
+                if self.settings.instinct_check {
+                    self.check_instinct(
+                        msg,
+                        state,
+                        a,
+                        &fight_cfg,
+                        sims,
+                        combat,
+                        search_tree_log,
+                        logged_step,
+                    )
+                } else {
+                    a
+                }
             } else {
                 a
             }
         } else if SCREEN_ADVICE_FOR.contains(&advice_for) {
             self.screen_advice(state, advice_for, &fight_cfg, sims)?
         } else if advice_for == "combat_action" {
-            let mut log = Vec::new();
-            let out = crate::advise_combat::compute_combat_advice(
+            self.search_combat(
+                msg,
                 state,
                 &fight_cfg,
                 sims,
-                self.settings.plan_budget_s,
-                Some(&mut self.mirror),
-                &self.names,
-                &mut log,
-            );
-            self.flush_mirror();
-            for (level, line) in log {
-                (self.log)(level.into(), "realgame_advisor", &line);
-            }
-            let out = out.map_err(|e| match e {
-                crate::advise_combat::AdviseError::Headless(
-                    crate::headless::HeadlessError::GameVersion(m),
-                ) => Refusal::GameVersion(m, get(msg, "game_version").clone()),
-                e => Refusal::Error(e.to_string()),
-            })?;
-            let advice = crate::coop::apply_ally_wait(state, out.advice);
-            // GH #1918: `best.target_index` is already in board space.
-            self.mirror
-                .set_advice_target(get(get(&advice, "best"), "target_index").clone());
-            *lock(&self.last_combat) = Some(LastCombat {
-                state_id: get(msg, "state_id").clone(),
-                fight: out.fight.clone(),
-                cfg: out.cfg.clone(),
-            });
-            if self.settings.log_search_tree > 0 && logged_step.is_some_and(|s| s > 0) {
-                match companion_search_tree(&out.fight, &out.cfg, self.settings.log_search_tree) {
-                    Ok(t) => *search_tree_log = Some(t),
-                    Err(e) => self.warning(&format!("search-tree logging failed: {e}")),
-                }
-            }
-            *combat = Some((out.rows, out.fight, out.cfg));
-            advice
+                combat,
+                search_tree_log,
+                logged_step,
+            )?
         } else {
             return Err(Refusal::Error(format!(
                 "unsupported advice_for={}",
@@ -1292,6 +1281,142 @@ impl Advisor {
             advice = mark_instinct_unavailable(advice, &reason);
         }
         Ok(advice)
+    }
+
+    /// The search's advice for a fight move (also fills `combat` with the
+    /// rows the coach grades against).
+    #[allow(clippy::too_many_arguments)]
+    fn search_combat(
+        &mut self,
+        msg: &Value,
+        state: &mut Value,
+        fight_cfg: &RecommendConfig,
+        sims: u32,
+        combat: &mut Option<(Vec<Value>, Mirrored, RecommendConfig)>,
+        search_tree_log: &mut Option<Value>,
+        logged_step: Option<usize>,
+    ) -> Result<Value, Refusal> {
+        let mut log = Vec::new();
+        let out = crate::advise_combat::compute_combat_advice(
+            state,
+            fight_cfg,
+            sims,
+            self.settings.plan_budget_s,
+            Some(&mut self.mirror),
+            &self.names,
+            &mut log,
+        );
+        self.flush_mirror();
+        for (level, line) in log {
+            (self.log)(level.into(), "realgame_advisor", &line);
+        }
+        let out = out.map_err(|e| match e {
+            crate::advise_combat::AdviseError::Headless(
+                crate::headless::HeadlessError::GameVersion(m),
+            ) => Refusal::GameVersion(m, get(msg, "game_version").clone()),
+            e => Refusal::Error(e.to_string()),
+        })?;
+        let advice = crate::coop::apply_ally_wait(state, out.advice);
+        // GH #1918: `best.target_index` is already in board space.
+        self.mirror
+            .set_advice_target(get(get(&advice, "best"), "target_index").clone());
+        *lock(&self.last_combat) = Some(LastCombat {
+            state_id: get(msg, "state_id").clone(),
+            fight: out.fight.clone(),
+            cfg: out.cfg.clone(),
+        });
+        if self.settings.log_search_tree > 0 && logged_step.is_some_and(|s| s > 0) {
+            match companion_search_tree(&out.fight, &out.cfg, self.settings.log_search_tree) {
+                Ok(t) => *search_tree_log = Some(t),
+                Err(e) => self.warning(&format!("search-tree logging failed: {e}")),
+            }
+        }
+        *combat = Some((out.rows, out.fight, out.cfg));
+        Ok(advice)
+    }
+
+    /// Instinct's fight move, checked by the search (`instinct_check`): the
+    /// search's move replaces it only when clearly better. Any failure of
+    /// the check keeps Instinct's advice.
+    #[allow(clippy::too_many_arguments)]
+    fn check_instinct(
+        &mut self,
+        msg: &Value,
+        state: &mut Value,
+        instinct: Value,
+        fight_cfg: &RecommendConfig,
+        sims: u32,
+        combat: &mut Option<(Vec<Value>, Mirrored, RecommendConfig)>,
+        search_tree_log: &mut Option<Value>,
+        logged_step: Option<usize>,
+    ) -> Value {
+        use crate::instinct_check::{check_sims, price_pair, same_move, Verdict};
+        let ibest = get(&instinct, "best").clone();
+        if get(&ibest, "action").as_str() == Some("choose") {
+            return instinct;
+        }
+        let mut search = match self.search_combat(
+            msg,
+            state,
+            fight_cfg,
+            sims,
+            combat,
+            search_tree_log,
+            logged_step,
+        ) {
+            Ok(a) => a,
+            Err(e) => {
+                self.warning(&format!("instinct check: search failed: {e:?}"));
+                return instinct;
+            }
+        };
+        let sbest = get(&search, "best").clone();
+        let keep = |mut a: Value, extra: String| {
+            let note = py::str_of(get(&a, "note"));
+            a["note"] = json!(format!("{note} · {extra}"));
+            a
+        };
+        if same_move(&ibest, &sbest) {
+            return keep(instinct, tr("the search agrees").into());
+        }
+        let Some((_, fight, cfg)) = combat.as_ref() else {
+            return instinct;
+        };
+        let priced = price_pair(fight, cfg, check_sims(sims), &ibest, &sbest);
+        let (i, sc) = match priced {
+            Ok(p) => p,
+            Err(e) => {
+                self.warning(&format!("instinct check: {e}"));
+                return instinct;
+            }
+        };
+        let ilabel = py::str_of(get(&ibest, "label"));
+        let slabel = py::str_of(get(&sbest, "label"));
+        self.info(&format!(
+            "instinct check: instinct={ilabel} p={:.3} hp={:?} | search={slabel} p={:.3} hp={:?}",
+            i.p_win, i.mean_hp, sc.p_win, sc.mean_hp
+        ));
+        match crate::instinct_check::judge(&i, &sc) {
+            Verdict::Keep => keep(instinct, tr("the search checked it").into()),
+            Verdict::Override { win, hp } => {
+                let hp_part = hp
+                    .filter(|d| *d >= 0.5)
+                    .map_or_else(String::new, |d| format!(", +{d:.0} HP"));
+                let why = trf(
+                    "the search replaced Instinct's {instinct} (win chance {from}%→{to}%{hp})",
+                    &[
+                        ("instinct", &ilabel),
+                        ("from", &format!("{:.0}", i.p_win * 100.0)),
+                        ("to", &format!("{:.0}", sc.p_win * 100.0)),
+                        ("hp", &hp_part),
+                    ],
+                );
+                let _ = win;
+                search["brain"] = json!("search");
+                search["instinct_overridden"] = ibest;
+                keep(search, why)
+            }
+        }
     }
 
     fn screen_advice(

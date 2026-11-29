@@ -226,4 +226,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("{policy}: divine cell ({x},{y}) (fixed 3x3 block order){fell_back}", "{policy}：マス ({x},{y}) を占う（3x3ブロックの固定順）{fell_back}"),
     ("{policy}: divine cell ({x},{y}) ({left}/{total} divinations left)", "{policy}：マス ({x},{y}) を占う（占い残り {left}/{total}）"),
     ("{why} — defaulting to the first option, NOT a recommendation", "{why} —— 最初の選択肢にしています。推奨ではありません"),
+    ("the search agrees", "探索も同意"),
+    ("the search checked it", "探索で検算済み"),
+    ("the search replaced Instinct's {instinct} (win chance {from}%→{to}%{hp})", "探索がInstinctの「{instinct}」を差し替え（勝率 {from}%→{to}%{hp}）"),
 ];
