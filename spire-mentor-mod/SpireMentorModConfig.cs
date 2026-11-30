@@ -157,6 +157,12 @@ public sealed class SpireMentorModConfig : SimpleModConfig
     /// every advice request as <c>combat_brain</c>. Off by default.</summary>
     public static bool CombatBySearch { get; set; } = false;
 
+    /// <summary>Fights belong to another mod (Torch's CombatSolver, which
+    /// solves and plays a whole fight): Spire Mentor sends no combat advice
+    /// request, so it neither shows nor plays a fight move, and keeps every
+    /// decision outside fights. Off by default.</summary>
+    public static bool LeaveFightsToCombatSolver { get; set; } = false;
+
     /// <summary>The panels sit in their own window, around the game (the
     /// Spire Mentor frame; Windows): the mod starts it when the game starts
     /// and whenever this is ticked (SimFrameLauncher). Closing that window
@@ -384,6 +390,7 @@ public sealed class SpireMentorModConfig : SimpleModConfig
             cfg.AddLiveRow(container, L10n.T("Reduce combat effects"), nameof(ReduceEffects), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Check Instinct's fight moves with the search"), nameof(InstinctCheck), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Play fights with the search (least HP lost); Instinct keeps the run's other decisions"), nameof(CombatBySearch), cfg.CreateRawTickboxControl);
+            cfg.AddLiveRow(container, L10n.T("Leave fights to CombatSolver (Spire Mentor only advises and plays outside fights)"), nameof(LeaveFightsToCombatSolver), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Panels in their own window, around the game"), nameof(PanelsInOwnWindowLive), cfg.CreateRawTickboxControl);
             if (AiPartnersShown)
             {

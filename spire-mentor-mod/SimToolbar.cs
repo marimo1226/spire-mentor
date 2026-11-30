@@ -553,6 +553,7 @@ internal sealed class SimToolbar
                 new(L10n.T("HUD  (F4)"), L10n.T("Show / hide the advice HUD (F4)"), SimActions.ToggleHud),
                 new(L10n.T("Search check on / off"), L10n.T("Check each of Instinct's fight moves with the search, which replaces it only when its own move is clearly better"), SimActions.ToggleInstinctCheck),
                 new(L10n.T("Fights by the search on / off"), L10n.T("Play fights with the search (least HP lost); Instinct keeps the run's other decisions"), SimActions.ToggleCombatBySearch),
+                new(L10n.T("Fights to CombatSolver on / off"), L10n.T("Leave fights to CombatSolver (Spire Mentor only advises and plays outside fights)"), SimActions.ToggleLeaveFightsToCombatSolver),
                 new(L10n.T("Help  (F1)"), L10n.T("What everything does (F1)"), SimActions.ToggleHelp),
                 new(L10n.T("Settings"), L10n.T("Mod settings -- works mid-run (the main-menu page is run-locked)"), SimSettingsPanel.Instance.Toggle),
                 new(L10n.T("Report a bug  (Ctrl+Shift+B)"), L10n.T("Send this position and the logs to the developers, with a note on what went wrong"), SimActions.ReportBug),

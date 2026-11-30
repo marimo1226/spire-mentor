@@ -85,6 +85,15 @@ internal static class SimActions
         SimRuntime.NotifyChanged();
     }
 
+    /// <summary>Toolbar: fights left to CombatSolver on / off
+    /// (<see cref="SpireMentorModConfig.LeaveFightsToCombatSolver"/>).</summary>
+    public static void ToggleLeaveFightsToCombatSolver()
+    {
+        SpireMentorModConfig.LeaveFightsToCombatSolver = !SpireMentorModConfig.LeaveFightsToCombatSolver;
+        SimActionLog.Note(SpireMentorModConfig.LeaveFightsToCombatSolver ? L10n.T("Fights to CombatSolver: on") : L10n.T("Fights to CombatSolver: off"));
+        SimRuntime.NotifyChanged();
+    }
+
     public static void SetHud(bool on)
     {
         SpireMentorModConfig.ShowHud = on;

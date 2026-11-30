@@ -1330,6 +1330,14 @@ internal sealed class SimAdvisor
                 }
             }
 
+            // Fights left to CombatSolver: no combat request, so no fight
+            // advice is shown and autoplay never moves in a fight; the
+            // screens outside fights keep their advice and autoplay.
+            if (SpireMentorModConfig.LeaveFightsToCombatSolver)
+            {
+                return;
+            }
+
             CombatManager cm = CombatManager.Instance;
             if (!cm.IsInProgress || cm.PlayerActionsDisabled)
             {
@@ -1806,7 +1814,7 @@ internal sealed class SimAdvisor
                                                  ReferenceEquals(_lastScreen.Screen, forScreen)
                     ? _lastScreen
                     : null;
-                if (_autoPlay && !HoldForAutobattle(forDecision, isCombat) &&
+                if (_autoPlay && !(isCombat && SpireMentorModConfig.LeaveFightsToCombatSolver) && !HoldForAutobattle(forDecision, isCombat) &&
                     !PauseForPlayer(forDecision, advice.HandBack ?? forDecision?.HandBack) &&
                     _lastBest != null)
                 {
