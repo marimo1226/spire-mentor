@@ -10,6 +10,7 @@ plus the data it reads beside itself::
         data/e2e/<Instinct weights>.e2ew   (the all-character net and the Fool's)
         localization_eng/*.json.gz
         localization_zhs/*.json.gz      (the game's Chinese tables, for a game in Chinese)
+        localization_jpn/*.json.gz      (the game's Japanese tables, when imported)
 
 The same rules as the PyInstaller spec it replaced:
 only the champions ``data/ppo/champions.toml`` declares, each checked against
@@ -123,8 +124,13 @@ def stage(binary: Path, out: Path, plat: str | None = None) -> list[str]:
                 f"no Instinct weights at {instinct} (set SIMADVISOR_NO_INSTINCT=1 to build without it)"
             )
 
-    for lang in ("localization_eng", "localization_zhs"):
+    # localization_jpn/ is optional: `just import-game` vendors it from the
+    # player's own game; without it a Japanese game reads English names.
+    for lang in ("localization_eng", "localization_zhs", "localization_jpn"):
         loc = sorted((PYCLI / lang).glob("*.json"))
+        if not loc and lang == "localization_jpn":
+            notes.append("no localization_jpn (Japanese names fall back to English)")
+            continue
         if not loc:
             raise SystemExit(f"no {lang}/*.json found")
         (out / lang).mkdir()

@@ -127,6 +127,7 @@ extend-exclude = [
   "decompiled",
   "localization_eng",
   "localization_zhs",
+  "localization_jpn",
 ]
 
 [tool.ruff.lint]

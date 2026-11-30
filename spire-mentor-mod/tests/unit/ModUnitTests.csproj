@@ -20,6 +20,7 @@
     <Compile Include="../../GameVersionFormat.cs" Link="GameVersionFormat.cs" />
     <Compile Include="../../L10n.cs" Link="L10n.cs" />
     <Compile Include="../../ZhText.*.cs" />
+    <Compile Include="../../JaText.*.cs" />
     <Compile Include="../../ChoiceInference.cs" Link="ChoiceInference.cs" />
     <Compile Include="../../CoachStyle.cs" Link="CoachStyle.cs" />
     <Compile Include="../../MentorBadge.cs" Link="MentorBadge.cs" />

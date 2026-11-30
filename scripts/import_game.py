@@ -717,6 +717,23 @@ def build_steps(build: Path, version: str) -> list[Step]:
         sh([sys.executable, "scripts/vendor_localization.py", pck, "--version", version,
             "--lang", "zhs", "--out", str(PYCLI / f"localization_zhs_{version}")], PYCLI)
 
+    loc_jpn = PYCLI / "localization_jpn"
+
+    def jpn_done() -> bool:
+        # One Japanese set for every build, newest wins (like localization_zhs).
+        # Git-ignored: it is the player's own game text, read by the advisor
+        # to name cards / relics / monsters for a game set to Japanese.
+        build_txt = loc_jpn / "BUILD.txt"
+        if not (loc_jpn / "cards.json").is_file() or not build_txt.is_file():
+            return False
+        have = build_txt.read_text(encoding="utf-8").splitlines()[:1]
+        key = lambda v: tuple(int(x) for x in v.lstrip("v").split(".") if x.isdigit())  # noqa: E731
+        return bool(have) and key(have[0]) >= key(version)
+
+    def localization_jpn():
+        sh([sys.executable, "scripts/vendor_localization.py", pck, "--version", version,
+            "--lang", "jpn", "--out", str(loc_jpn)], PYCLI)
+
     def decompile():
         env = dict(wiki_env)
         dotnet = which("dotnet")
@@ -899,6 +916,8 @@ def build_steps(build: Path, version: str) -> list[Step]:
              lambda: (loc_eng / "cards.json").is_file() and (loc_eng / "BUILD.txt").is_file(), localization, ("uv",),
              versioned=True),
         Step("Chinese localization -> sts2-pycli/localization_zhs/", "oracle", zhs_done, localization_zhs,
+             ("uv",), versioned=True),
+        Step("Japanese localization -> sts2-pycli/localization_jpn/", "oracle", jpn_done, localization_jpn,
              ("uv",), versioned=True),
         Step("decompile sts2.dll -> sts2-wiki/decompiled/", "workbench",
              lambda: (WIKI / "decompiled" / version).is_dir(), decompile, ("ilspycmd",), versioned=True),

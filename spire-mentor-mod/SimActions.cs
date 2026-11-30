@@ -67,6 +67,33 @@ internal static class SimActions
 
     public static void ToggleHud() => SetHud(!SpireMentorModConfig.ShowHud);
 
+    /// <summary>Toolbar: the advisor's search check of Instinct's fight
+    /// moves on / off (<see cref="SpireMentorModConfig.InstinctCheck"/>).</summary>
+    public static void ToggleInstinctCheck()
+    {
+        SpireMentorModConfig.InstinctCheck = !SpireMentorModConfig.InstinctCheck;
+        SimActionLog.Note(SpireMentorModConfig.InstinctCheck ? L10n.T("Search check: on") : L10n.T("Search check: off"));
+        SimRuntime.NotifyChanged();
+    }
+
+    /// <summary>Toolbar: fights by the search, the run by Instinct, on / off
+    /// (<see cref="SpireMentorModConfig.CombatBySearch"/>).</summary>
+    public static void ToggleCombatBySearch()
+    {
+        SpireMentorModConfig.CombatBySearch = !SpireMentorModConfig.CombatBySearch;
+        SimActionLog.Note(SpireMentorModConfig.CombatBySearch ? L10n.T("Fights by the search: on") : L10n.T("Fights by the search: off"));
+        SimRuntime.NotifyChanged();
+    }
+
+    /// <summary>Toolbar: fights left to CombatSolver on / off
+    /// (<see cref="SpireMentorModConfig.LeaveFightsToCombatSolver"/>).</summary>
+    public static void ToggleLeaveFightsToCombatSolver()
+    {
+        SpireMentorModConfig.LeaveFightsToCombatSolver = !SpireMentorModConfig.LeaveFightsToCombatSolver;
+        SimActionLog.Note(SpireMentorModConfig.LeaveFightsToCombatSolver ? L10n.T("Fights to CombatSolver: on") : L10n.T("Fights to CombatSolver: off"));
+        SimRuntime.NotifyChanged();
+    }
+
     public static void SetHud(bool on)
     {
         SpireMentorModConfig.ShowHud = on;

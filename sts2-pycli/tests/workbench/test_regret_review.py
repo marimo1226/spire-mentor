@@ -692,6 +692,8 @@ def _fixture_regret(d):
         hp_drop=d["hp_drop"],
         severity=d["severity"],
         verdict=d["verdict"],
+        played_mean_hp=d.get("played_mean_hp"),
+        best_mean_hp=d.get("best_mean_hp"),
     )
 
 

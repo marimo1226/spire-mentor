@@ -36,6 +36,8 @@ pub const DIGGER_POLICY_NAME: &str = "crystal_sphere_digger";
 /// A policy's name in a note: its id in English, its name in Chinese.
 fn policy_label(policy: &'static str) -> &'static str {
     match policy {
+        POLICY_NAME if crate::i18n::is_ja() => "水晶玉のルール",
+        DIGGER_POLICY_NAME if crate::i18n::is_ja() => "水晶玉の採掘役",
         POLICY_NAME if is_zh() => "水晶球规则",
         DIGGER_POLICY_NAME if is_zh() => "水晶球挖掘器",
         other => other,

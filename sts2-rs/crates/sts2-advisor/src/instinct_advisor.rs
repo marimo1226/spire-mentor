@@ -98,7 +98,9 @@ fn builds_list(builds: &[&str]) -> String {
     match builds {
         [] => String::new(),
         [one] => (*one).to_string(),
-        [init @ .., last] if !crate::i18n::is_zh() => format!("{} and {last}", init.join(", ")),
+        [init @ .., last] if !crate::i18n::is_localized() => {
+            format!("{} and {last}", init.join(", "))
+        }
         all => crate::i18n::join_list(
             &all.iter().map(|b| (*b).to_string()).collect::<Vec<_>>(),
             ", ",
@@ -761,7 +763,7 @@ impl InstinctAdvisor {
                 "Instinct does not read {surface} yet",
                 &[(
                     "surface",
-                    &if crate::i18n::is_zh() {
+                    &if crate::i18n::is_localized() {
                         crate::i18n::surface(other)
                     } else {
                         other.replace('_', " ")

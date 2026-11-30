@@ -351,7 +351,11 @@ def grade_turn(regrets: list[DecisionRegret | None]) -> TurnGrade | None:
 
         any None or verdict == "uncertain"  -> None (silent)
         counted  = actions with severity >= TURN_ACTION_FLOOR
-        severity = max(sum drop_pct, sum hp_drop) over counted
+        net_pts  = 100 * (first.best_win_prob - last.played_win_prob), >= 0
+        net_hp   = first.best_mean_hp - last.played_mean_hp, >= 0 (when known)
+        turn_pts = min(sum drop_pct, net_pts) over counted
+        turn_hp  = min(sum hp_drop, net_hp) over counted
+        severity = max(turn_pts, turn_hp)
         verdict  = best (none counted) | tie (< TIE_PTS)
                    | blunder (>= DEFAULT_BLUNDER_DROP_PCT) | slip
 
@@ -364,6 +368,15 @@ def grade_turn(regrets: list[DecisionRegret | None]) -> TurnGrade | None:
     counted = [r for r in graded if r.severity >= TURN_ACTION_FLOOR]
     turn_hp = sum(r.hp_drop or 0.0 for r in counted)
     turn_pts = float(sum(r.drop_pct for r in counted))
+    # The net cap: a move the search visited little reads pessimistic (its
+    # mean carries the exploratory continuations), so a reordered line or a
+    # free card the line left out summed to a false "blunder". A turn never
+    # costs more than its start-to-end drop.
+    if graded:
+        head, tail = graded[0], graded[-1]
+        turn_pts = min(turn_pts, max(0.0, (head.best_win_prob - tail.played_win_prob) * 100.0))
+        if head.best_mean_hp is not None and tail.played_mean_hp is not None:
+            turn_hp = min(turn_hp, max(0.0, head.best_mean_hp - tail.played_mean_hp))
     severity = max(turn_pts, turn_hp)
     if not counted:
         verdict = "best"
