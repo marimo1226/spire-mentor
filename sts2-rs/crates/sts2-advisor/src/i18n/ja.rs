@@ -229,4 +229,5 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("the search agrees", "探索も同意"),
     ("the search checked it", "探索で検算済み"),
     ("the search replaced Instinct's {instinct} (win chance {from}%→{to}%{hp})", "探索がInstinctの「{instinct}」を差し替え（勝率 {from}%→{to}%{hp}）"),
+    ("fights are played by the search (setting)", "戦闘は探索が指す設定"),
 ];

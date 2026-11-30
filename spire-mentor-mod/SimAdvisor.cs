@@ -3166,6 +3166,10 @@ internal sealed class SimAdvisor
         // Rides with the language on every request: the search check of
         // Instinct's fight moves (SpireMentorModConfig.InstinctCheck).
         payload["instinct_check"] = SpireMentorModConfig.InstinctCheck;
+        if (SpireMentorModConfig.CombatBySearch)
+        {
+            payload["combat_brain"] = "search";
+        }
         if (L10n.IsZh)
         {
             payload["language"] = "zh";

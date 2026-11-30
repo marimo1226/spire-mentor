@@ -76,6 +76,15 @@ internal static class SimActions
         SimRuntime.NotifyChanged();
     }
 
+    /// <summary>Toolbar: fights by the search, the run by Instinct, on / off
+    /// (<see cref="SpireMentorModConfig.CombatBySearch"/>).</summary>
+    public static void ToggleCombatBySearch()
+    {
+        SpireMentorModConfig.CombatBySearch = !SpireMentorModConfig.CombatBySearch;
+        SimActionLog.Note(SpireMentorModConfig.CombatBySearch ? L10n.T("Fights by the search: on") : L10n.T("Fights by the search: off"));
+        SimRuntime.NotifyChanged();
+    }
+
     public static void SetHud(bool on)
     {
         SpireMentorModConfig.ShowHud = on;

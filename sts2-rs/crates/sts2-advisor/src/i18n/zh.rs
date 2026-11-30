@@ -122,6 +122,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "在直觉的游戏里，宝箱遗物是直接拿取的，不做选择",
     ),
     ("Instinct does not read {surface} yet", "直觉还读不懂{surface}"),
+    ("fights are played by the search (setting)", "战斗由搜索来下（设置）"),
     ("the search agrees", "搜索也同意"),
     ("the search checked it", "已由搜索核对"),
     ("the search replaced Instinct's {instinct} (win chance {from}%→{to}%{hp})", "搜索替换了直觉的{instinct}（胜率 {from}%→{to}%{hp}）"),

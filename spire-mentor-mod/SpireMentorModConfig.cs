@@ -152,6 +152,11 @@ public sealed class SpireMentorModConfig : SimpleModConfig
     /// change applies from the next decision. Off by default.</summary>
     public static bool InstinctCheck { get; set; } = false;
 
+    /// <summary>Fights are played by the search (it minimises the fight's
+    /// HP loss), Instinct keeps every other decision of the run. Sent on
+    /// every advice request as <c>combat_brain</c>. Off by default.</summary>
+    public static bool CombatBySearch { get; set; } = false;
+
     /// <summary>The panels sit in their own window, around the game (the
     /// Spire Mentor frame; Windows): the mod starts it when the game starts
     /// and whenever this is ticked (SimFrameLauncher). Closing that window
@@ -378,6 +383,7 @@ public sealed class SpireMentorModConfig : SimpleModConfig
             cfg.AddLiveRow(container, L10n.T("Show win chance bar"), nameof(ShowWinBar), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Reduce combat effects"), nameof(ReduceEffects), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Check Instinct's fight moves with the search"), nameof(InstinctCheck), cfg.CreateRawTickboxControl);
+            cfg.AddLiveRow(container, L10n.T("Play fights with the search (least HP lost); Instinct keeps the run's other decisions"), nameof(CombatBySearch), cfg.CreateRawTickboxControl);
             cfg.AddLiveRow(container, L10n.T("Panels in their own window, around the game"), nameof(PanelsInOwnWindowLive), cfg.CreateRawTickboxControl);
             if (AiPartnersShown)
             {

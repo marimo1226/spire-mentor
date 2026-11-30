@@ -1199,7 +1199,14 @@ impl Advisor {
         // position; otherwise the search answers and says why.
         let mut instinct_advice = None;
         let mut instinct_reason = None;
-        if get(msg, "brain").as_str() == Some("instinct") {
+        // The mod's "fights by the search" switch: Instinct keeps the run's
+        // decisions and the search, which minimises the fight's HP loss,
+        // plays every combat move.
+        let fight_by_search =
+            advice_for == "combat_action" && get(msg, "combat_brain").as_str() == Some("search");
+        if fight_by_search && get(msg, "brain").as_str() == Some("instinct") {
+            instinct_reason = Some(tr("fights are played by the search (setting)").into());
+        } else if get(msg, "brain").as_str() == Some("instinct") {
             let mut log = Vec::new();
             let out = {
                 let mut session = lock(&self.session);
